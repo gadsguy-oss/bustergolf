@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dogfight Golf League</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@daily-co/daily-js"></script>
+<style>
+:root {
+  --green:#1a6b3a; --green2:#24924f; --green3:#0f4525;
+  --gold:#c9a84c; --gold2:#e8c96a;
+  --dark:#0b1a10; --card:#122018; --card2:#1a2e20; --card3:#223828;
+  --text:#e8f0eb; --muted:#6a8e76; --red:#cc4444; --radius:16px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body { font-family:'DM Sans',sans-serif; background:var(--dark); color:var(--text); min-height:100vh; padding-bottom:60px; }
+.header { background:linear-gradient(160deg,#1e5c32 0%,var(--dark) 100%); padding:32px 20px 22px; text-align:center; border-bottom:1px solid rgba(201,168,76,.3); position:relative; }
+.header::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg,transparent,transparent 20px,rgba(255,255,255,.015) 20px,rgba(255,255,255,.015) 21px); pointer-events:none; }
+.header h1 { font-family:'Bebas Neue',sans-serif; font-size:2.6rem; letter-spacing:4px; color:var(--gold); line-height:1; text-shadow:0 2px 12px rgba(201,168,76,.3); }
+.header p { color:var(--muted); font-size:.8rem; margin-top:5px; letter-spacing:2px; text-transform:uppercase; }
+.admin-btn { position:absolute; top:16px; right:16px; background:rgba(201,168,76,.15); border:1px solid rgba(201,168,76,.3); color:var(--gold); font-size:.7rem; letter-spacing:1.5px; text-transform:uppercase; padding:6px 12px; border-radius:6px; cursor:pointer; font-family:'DM Sans',sans-serif; }
+.tabs { display:flex; background:var(--card); border-bottom:1px solid rgba(255,255,255,.06); position:sticky; top:0; z-index:10; }
+.tab { flex:1; padding:14px 0; text-align:center; font-size:.62rem; font-weight:600; cursor:pointer; color:var(--muted); border-bottom:3px solid transparent; transition:all .2s; letter-spacing:.3px; text-transform:uppercase; }
+.tab.active { color:var(--gold); border-bottom-color:var(--gold); background:rgba(201,168,76,.05); }
+.view { display:none; padding:18px 16px; max-width:500px; margin:0 auto; }
+.view.active { display:block; }
+.card { background:var(--card); border-radius:var(--radius); padding:20px; margin-bottom:14px; border:1px solid rgba(255,255,255,.06); box-shadow:var(--shadow); }
+.card-title { font-family:'Bebas Neue',sans-serif; font-size:1.05rem; letter-spacing:2px; color:var(--gold); margin-bottom:16px; }
+select,input[type=text],input[type=password],input[type=number] { width:100%; padding:13px 16px; background:var(--card2); border:1px solid rgba(255,255,255,.08); border-radius:10px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:1rem; -webkit-appearance:none; appearance:none; outline:none; transition:border .2s; }
+select:focus,input:focus { border-color:var(--gold); }
+option { background:var(--card2); }
+label.field-label { display:block; font-size:.75rem; color:var(--muted); margin-bottom:6px; margin-top:14px; letter-spacing:.5px; }
+.btn { width:100%; padding:15px; border:none; border-radius:12px; font-family:'Bebas Neue',sans-serif; font-size:1.15rem; letter-spacing:2px; cursor:pointer; transition:all .15s; margin-top:4px; }
+.btn:active { transform:scale(.98); }
+.btn-primary { background:var(--green2); color:#fff; }
+.btn-gold { background:var(--gold); color:var(--dark); }
+.btn-danger { background:#a33; color:#fff; }
+.btn-ghost { background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,.1); }
+.btn-sm { width:auto; padding:8px 18px; font-size:.9rem; letter-spacing:1px; }
+.score-bar { background:var(--card2); border-radius:12px; padding:16px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; border:1px solid rgba(255,255,255,.06); }
+.score-big { font-family:'Bebas Neue',sans-serif; font-size:3rem; line-height:1; }
+.score-big.positive { color:var(--gold); }
+.score-big.negative { color:var(--red); }
+.score-big.zero { color:var(--muted); }
+.score-label { font-size:.68rem; color:var(--muted); margin-top:3px; letter-spacing:.5px; text-transform:uppercase; }
+.quota-badge { background:linear-gradient(135deg,var(--green3),var(--card2)); border:1px solid rgba(201,168,76,.2); border-radius:10px; padding:10px 16px; text-align:center; }
+.quota-num { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--gold2); line-height:1; }
+.hole-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.hole-cell { background:var(--card2); border-radius:10px; padding:10px 6px; text-align:center; border:2px solid transparent; transition:border .15s; }
+.hole-cell.has-score { border-color:var(--green2); }
+.hole-cell label { font-size:.65rem; color:var(--muted); display:block; margin-bottom:6px; letter-spacing:.5px; }
+.hole-cell select { padding:8px 4px; font-size:.82rem; border-radius:8px; text-align:center; }
+.lb-row { display:flex; align-items:center; padding:13px 0; border-bottom:1px solid rgba(255,255,255,.05); gap:12px; }
+.lb-row:last-child { border-bottom:none; }
+.lb-rank { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--muted); width:30px; text-align:center; }
+.lb-rank.gold { color:var(--gold); }
+.lb-rank.silver { color:#aaa; }
+.lb-rank.bronze { color:#c87533; }
+.lb-name { flex:1; font-weight:600; font-size:.95rem; }
+.lb-sub { font-size:.7rem; color:var(--muted); margin-top:2px; }
+.lb-pts { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; }
+.lb-pts.pos { color:var(--gold2); }
+.lb-pts.neg { color:var(--red); }
+.lb-pts.zero { color:var(--muted); }
+.player-row { display:flex; align-items:center; gap:10px; background:var(--card2); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+.player-row .pname { flex:1; font-size:.9rem; }
+.quota-input { width:72px !important; padding:8px 6px !important; text-align:center; }
+.remove-btn { background:none; border:none; color:var(--red); font-size:1.1rem; cursor:pointer; padding:4px; }
+.msg { text-align:center; padding:40px 20px; color:var(--muted); font-size:.9rem; line-height:1.6; }
+.spinner { text-align:center; padding:40px; color:var(--muted); font-size:.85rem; }
+.success-box { background:linear-gradient(135deg,#1a4a2a,#0f2a18); border:1px solid var(--green2); border-radius:var(--radius); padding:28px 20px; text-align:center; margin-bottom:14px; }
+.success-big { font-family:'Bebas Neue',sans-serif; font-size:2.4rem; color:var(--gold); line-height:1; }
+.week-badge { display:inline-block; background:var(--green2); border-radius:5px; padding:2px 9px; font-size:.68rem; color:#fff; margin-left:8px; letter-spacing:1px; text-transform:uppercase; vertical-align:middle; }
+.section-sub { font-size:.78rem; color:var(--muted); margin-bottom:12px; }
+.divider { height:1px; background:rgba(255,255,255,.06); margin:16px 0; }
+.gap { margin-bottom:10px; }
+.add-row { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:10px; }
+.err-msg { color:var(--red); font-size:.82rem; margin-top:8px; text-align:center; }
+
+/* Live Tab Styles */
+.live-header { text-align:center; padding:10px 0 18px; }
+.live-status { display:inline-flex; align-items:center; gap:6px; font-size:.75rem; color:var(--muted); letter-spacing:.5px; text-transform:uppercase; }
+.live-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+.live-dot.active { background:#44cc66; box-shadow:0 0 8px rgba(68,204,102,.6); animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.video-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.video-tile { background:var(--card2); border-radius:14px; aspect-ratio:3/4; position:relative; overflow:hidden; border:2px solid rgba(255,255,255,.06); display:flex; align-items:center; justify-content:center; flex-direction:column; }
+.video-tile.has-video { border-color:var(--green2); }
+.video-tile.is-me { border-color:var(--gold); }
+.video-tile video { width:100%; height:100%; object-fit:cover; border-radius:12px; }
+.tile-name { position:absolute; bottom:8px; left:8px; right:8px; background:rgba(0,0,0,.65); border-radius:8px; padding:5px 10px; display:flex; justify-content:space-between; align-items:center; }
+.tile-player-name { font-size:.75rem; font-weight:600; color:#fff; }
+.tile-score { font-family:'Bebas Neue',sans-serif; font-size:.95rem; color:var(--gold2); }
+.tile-empty { color:var(--muted); font-size:.75rem; text-align:center; opacity:.5; }
+.tile-avatar { width:52px; height:52px; border-radius:50%; background:var(--card3); display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--muted); margin-bottom:8px; }
+.live-controls { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+.ctrl-btn { flex:1; min-width:calc(50% - 4px); padding:12px 8px; border:none; border-radius:12px; font-family:'Bebas Neue',sans-serif; font-size:.95rem; letter-spacing:1.5px; cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; gap:6px; }
+.ctrl-btn:active { transform:scale(.97); }
+.ctrl-btn.join { background:var(--gold); color:var(--dark); }
+.ctrl-btn.leave { background:#a33; color:#fff; }
+.ctrl-btn.mute { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.1); }
+.ctrl-btn.mute.muted { background:rgba(204,68,68,.2); color:var(--red); border-color:var(--red); }
+.ctrl-btn.cam { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.1); }
+.ctrl-btn.cam.off { background:rgba(204,68,68,.2); color:var(--red); border-color:var(--red); }
+.who-select-wrap { margin-bottom:14px; }
+.live-msg { text-align:center; padding:14px; color:var(--muted); font-size:.82rem; }
+</style>
+</head>
+<body>
+<div class="header" id="main-header" oncontextmenu="return false;">
+  <h1>⛳ Dogfight Golf</h1>
+  <p>Wednesday Night League <span onclick="document.getElementById('faq-modal').style.display='flex'" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(100,160,255,.2);border:1px solid rgba(100,160,255,.45);border-radius:50%;color:#6aabff;font-size:.65rem;cursor:pointer;margin-left:6px;vertical-align:middle;font-weight:700;">i</span></p>
+</div>
+
+<!-- Fixed gear admin button -->
+<button onclick="showAdminView()" style="position:fixed;bottom:76px;right:16px;width:42px;height:42px;border-radius:50%;background:rgba(11,26,16,.9);border:1px solid rgba(201,168,76,.25);color:var(--gold);font-size:1rem;cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.5);">⚙️</button>
+
+<!-- FAQ Modal -->
+<div id="faq-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px;">
+  <div style="background:var(--card);border-radius:var(--radius);padding:24px 20px;max-width:480px;width:100%;margin:auto;border:1px solid rgba(201,168,76,.2);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;color:var(--gold)">⛳ League FAQ</div>
+      <button onclick="document.getElementById('faq-modal').style.display='none'" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;padding:4px;">✕</button>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold2);margin-bottom:6px;">💰 Entry & Payouts</div>
+      <div style="font-size:.85rem;color:var(--text);line-height:1.7;">
+        $20 per player each week.<br>
+        • <strong style="color:var(--gold)">50%</strong> to the weekly winner<br>
+        • <strong style="color:var(--gold)">25%</strong> to each closest to the pin (2 per round)<br>
+        Pot scales with how many players submit scores that week.
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:18px;"></div>
+
+    <div style="margin-bottom:18px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold2);margin-bottom:6px;">📊 Scoring Format</div>
+      <div style="font-size:.85rem;color:var(--text);line-height:1.7;">
+        We play <strong style="color:var(--gold)">Quota Stableford</strong> — 9 holes, points per hole:<br>
+        • Eagle = 6 pts<br>
+        • Birdie = 4 pts<br>
+        • Par = 2 pts<br>
+        • Bogey = 1 pt<br>
+        • Double or worse = 0 pts<br><br>
+        Each player has a <strong style="color:var(--gold)">quota</strong> — your personal point target based on your handicap. The winner is whoever beats their quota by the most.
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:18px;"></div>
+
+    <div style="margin-bottom:18px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold2);margin-bottom:6px;">⚡ Scramble Weeks</div>
+      <div style="font-size:.85rem;color:var(--text);line-height:1.7;">
+        Some weeks we run a <strong style="color:var(--gold)">team scramble</strong>. Teams are balanced by skill level. One team score per hole — lowest total wins.<br><br>
+        Same $20 entry. Winning team splits the pot.
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:18px;"></div>
+
+    <div style="margin-bottom:18px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold2);margin-bottom:6px;">📋 How to Play</div>
+      <div style="font-size:.85rem;color:var(--text);line-height:1.7;">
+        1. Open the app and tap <strong style="color:var(--gold)">Score</strong><br>
+        2. Select your name<br>
+        3. Enter your score hole by hole<br>
+        4. Hit <strong style="color:var(--gold)">Submit Round</strong> when done<br><br>
+        Check <strong style="color:var(--gold)">This Week</strong> for the live leaderboard and <strong style="color:var(--gold)">Season</strong> for standings.
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:18px;"></div>
+
+    <div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--gold2);margin-bottom:6px;">❓ Questions?</div>
+      <div style="font-size:.85rem;color:var(--muted);line-height:1.7;">See Evan. He built this thing. 😂</div>
+    </div>
+
+    <button onclick="document.getElementById('faq-modal').style.display='none'" class="btn btn-ghost" style="margin-top:20px;">Close</button>
+  </div>
+</div>
+<div class="tabs" id="main-tabs">
+  <div class="tab active" onclick="switchTab('score')">Score</div>
+  <div class="tab" onclick="switchTab('weekly')">This Week</div>
+  <div class="tab" onclick="switchTab('standings')">Standings</div>
+  <div class="tab" id="scramble-tab" onclick="switchTab('scramble')" style="display:none">⚡ Scramble</div>
+  <div class="tab" onclick="switchTab('live')">🎥 Live</div>
+</div>
+<div id="view-score" class="view active">
+  <div id="score-loading" class="spinner">Loading...</div>
+  <div id="score-no-week" class="msg" style="display:none">⛳ No active week.<br><span style="font-size:.8rem">Ask admin to open a round.</span></div>
+  <div id="score-main" style="display:none">
+    <div class="card">
+      <div class="card-title">Who Are You?</div>
+      <select id="player-select" onchange="playerSelected()">
+        <option value="">— Select your name —</option>
+      </select>
+    </div>
+    <div id="score-entry" style="display:none">
+      <div class="score-bar">
+        <div>
+          <div class="score-big zero" id="live-total">0</div>
+          <div class="score-label">Stableford Pts</div>
+        </div>
+        <div class="quota-badge">
+          <div class="quota-num" id="live-vs">+0</div>
+          <div class="score-label">vs Quota (<span id="quota-display">0</span>)</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Hole Scores</div>
+        <div class="hole-grid" id="hole-grid"></div>
+      </div>
+      <button class="btn btn-gold" onclick="submitScore()" id="submit-btn">Submit Round</button>
+    </div>
+    <div id="score-submitted" class="success-box" style="display:none">
+      <div class="success-big" id="final-total">18 pts</div>
+      <div style="margin:8px 0;font-size:1.05rem;color:var(--gold2)" id="final-vs"></div>
+      <div style="color:var(--muted);font-size:.82rem">Score saved. Good round! 🏌️</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="resetEntry()">Edit Score</button>
+    </div>
+  </div>
+</div>
+<div id="view-weekly" class="view">
+  <div id="weekly-content"><div class="spinner">Loading...</div></div>
+</div>
+<div id="view-standings" class="view">
+  <div id="standings-content"><div class="spinner">Loading...</div></div>
+</div>
+<div id="view-scramble" class="view">
+  <div id="scramble-content"><div class="spinner">Loading...</div></div>
+</div>
+<div id="view-live" class="view">
+  <div class="card">
+    <div class="live-header">
+      <div class="card-title">🎥 Live Round</div>
+      <div class="live-status"><span class="live-dot" id="live-indicator"></span><span id="live-status-text">Not connected</span></div>
+    </div>
+    <div class="who-select-wrap" id="live-who-wrap">
+      <label class="field-label">Who are you?</label>
+      <select id="live-player-select" onchange="livePlayerSelected()">
+        <option value="">— Select your name —</option>
+      </select>
+    </div>
+    <div id="live-join-wrap">
+      <div class="live-msg" id="live-msg"></div>
+      <button class="ctrl-btn join" style="width:100%;margin-top:8px;" onclick="joinLive()">📹 Join Live</button>
+    </div>
+    <div id="live-iframe-wrap" style="display:none;">
+      <iframe id="daily-iframe"
+        allow="camera; microphone; autoplay; display-capture; fullscreen"
+        style="width:100%; height:520px; border:none; border-radius:14px; background:#000;"
+      ></iframe>
+      <button class="ctrl-btn leave" style="width:100%;margin-top:10px;" onclick="leaveLive()">Leave</button>
+    </div>
+  </div>
+</div>
+<div id="view-admin" class="view">
+  <div id="admin-login-wrap">
+    <div class="card">
+      <div class="card-title">Admin Login</div>
+      <label class="field-label">Password</label>
+      <input type="password" id="admin-pw" placeholder="Enter password" onkeydown="if(event.key==='Enter')doAdminLogin()">
+      <button class="btn btn-primary" style="margin-top:12px" onclick="doAdminLogin()">Login</button>
+      <div id="admin-err" class="err-msg"></div>
+    </div>
+    <button class="btn btn-ghost" onclick="switchTab('score')">← Back</button>
+  </div>
+  <div id="admin-panel" style="display:none"></div>
+</div>
+<script>
+var API = '/api/golf';
+var activeWeek = null;
+var selectedPlayer = null;
+var holeScores = [0,0,0,0,0,0,0,0,0];
+var adminPw = '';
+
+async function api(action, params) {
+  var r = await fetch(API + '?action=' + action, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(params) });
+  return r.json();
+}
+async function apiGet(action, extra) {
+  var r = await fetch(API + '?action=' + action + (extra||''));
+  return r.json();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  var names = ['score','weekly','standings','scramble','live'];
+  var idx = names.indexOf(tab);
+  if (idx >= 0) {
+    var visibleTabs = document.querySelectorAll('.tab');
+    var visibleIdx = 0;
+    visibleTabs.forEach(function(t, i) {
+      if (t.style.display !== 'none' && visibleIdx === idx) t.classList.add('active');
+      if (t.style.display !== 'none') visibleIdx++;
+    });
+    // Simpler: just match by onclick
+    document.querySelectorAll('.tab').forEach(function(t) {
+      if (t.getAttribute('onclick') === "switchTab('"+tab+"')") t.classList.add('active');
+    });
+  }
+  var viewEl = document.getElementById('view-' + tab);
+  if (viewEl) viewEl.classList.add('active');
+  if (tab === 'weekly') loadLeaderboard();
+  if (tab === 'standings') loadStandings();
+  if (tab === 'scramble') loadScramble();
+  if (tab === 'live') initLiveTab();
+}
+
+async function checkScrambleTab() {
+  try {
+    var data = await apiGet('getActiveScramble');
+    var tab = document.getElementById('scramble-tab');
+    if (tab) tab.style.display = data ? '' : 'none';
+  } catch(e) {}
+}
+
+function showAdminView() {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.getElementById('view-admin').classList.add('active');
+}
+
+async function loadScoreView() {
+  document.getElementById('score-loading').style.display = 'block';
+  document.getElementById('score-no-week').style.display = 'none';
+  document.getElementById('score-main').style.display = 'none';
+  try { activeWeek = await apiGet('getActiveWeek'); } catch(e) { activeWeek = null; }
+  document.getElementById('score-loading').style.display = 'none';
+  if (!activeWeek) { document.getElementById('score-no-week').style.display = 'block'; return; }
+  document.getElementById('score-main').style.display = 'block';
+  var sel = document.getElementById('player-select');
+  while (sel.options.length > 1) sel.remove(1);
+  activeWeek.players.forEach(function(p) {
+    var o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.appendChild(o);
+  });
+  sel.value = '';
+  document.getElementById('score-entry').style.display = 'none';
+  document.getElementById('score-submitted').style.display = 'none';
+}
+
+async function playerSelected() {
+  var name = document.getElementById('player-select').value;
+  if (!name) { document.getElementById('score-entry').style.display = 'none'; return; }
+  selectedPlayer = activeWeek.players.find(function(p){ return p.name === name; });
+  holeScores = [0,0,0,0,0,0,0,0,0];
+  try {
+    var existing = await apiGet('getScore', '&weekID=' + activeWeek.weekID + '&playerName=' + encodeURIComponent(name));
+    if (existing && existing.holes) holeScores = existing.holes.map(Number);
+  } catch(e) {}
+  buildHoleGrid(); updateAllSelects(); updateLive();
+  document.getElementById('score-entry').style.display = 'block';
+  document.getElementById('score-submitted').style.display = 'none';
+}
+
+function buildHoleGrid() {
+  var grid = document.getElementById('hole-grid'); grid.innerHTML = '';
+  for (var i = 0; i < 9; i++) {
+    var cell = document.createElement('div'); cell.className = 'hole-cell'; cell.id = 'hc-' + i;
+    var lbl = document.createElement('label'); lbl.textContent = 'Hole ' + (i+1); cell.appendChild(lbl);
+    var sel = document.createElement('select'); sel.setAttribute('onchange','holeChanged('+i+',this.value)');
+    [['0','—'],['6','Eagle (6)'],['4','Birdie (4)'],['2','Par (2)'],['1','Bogey (1)'],['0','Double+ (0)']].forEach(function(opt){
+      var o = document.createElement('option'); o.value = opt[0]; o.textContent = opt[1]; sel.appendChild(o);
+    });
+    cell.appendChild(sel); grid.appendChild(cell);
+  }
+}
+
+function updateAllSelects() {
+  for (var i = 0; i < 9; i++) {
+    var sel = document.querySelector('#hc-' + i + ' select');
+    if (sel) { sel.value = String(holeScores[i]); document.getElementById('hc-'+i).classList.toggle('has-score', holeScores[i] > 0); }
+  }
+}
+
+function holeChanged(idx, val) {
+  holeScores[idx] = Number(val);
+  document.getElementById('hc-'+idx).classList.toggle('has-score', Number(val) > 0);
+  updateLive();
+}
+
+function updateLive() {
+  var total = holeScores.reduce(function(s,v){ return s+v; }, 0);
+  var quota = selectedPlayer ? Number(selectedPlayer.quota) : 0;
+  var vs = total - quota;
+  var el = document.getElementById('live-total');
+  el.textContent = total;
+  document.getElementById('live-vs').textContent = (vs>=0?'+':'') + vs;
+  el.className = 'score-big ' + (vs>0?'positive':vs<0?'negative':'zero');
+  document.getElementById('quota-display').textContent = quota;
+}
+
+async function submitScore() {
+  if (!selectedPlayer) return;
+  var btn = document.getElementById('submit-btn');
+  btn.textContent = 'Saving...'; btn.disabled = true;
+  try {
+    var result = await api('submitScore', { weekID: activeWeek.weekID, playerName: selectedPlayer.name, holes: holeScores });
+    btn.textContent = 'Submit Round'; btn.disabled = false;
+    document.getElementById('score-entry').style.display = 'none';
+    document.getElementById('score-submitted').style.display = 'block';
+    document.getElementById('final-total').textContent = result.total + ' pts';
+    document.getElementById('final-vs').textContent = (result.vsQuota>=0?'+':'') + result.vsQuota + ' vs quota of ' + result.quota;
+  } catch(e) { btn.textContent = 'Submit Round'; btn.disabled = false; alert('Error saving. Try again.'); }
+}
+
+function resetEntry() {
+  document.getElementById('score-submitted').style.display = 'none';
+  document.getElementById('score-entry').style.display = 'block';
+}
+
+async function loadLeaderboard() {
+  try {
+    var data = await apiGet('getLeaderboard');
+    renderWeekly(data.weeklyBoard, data.activeWeek);
+  } catch(e) {
+    document.getElementById('weekly-content').innerHTML = '<div class="msg">Error loading.</div>';
+  }
+}
+
+function renderWeekly(board, aw) {
+  var el = document.getElementById('weekly-content');
+  if (!aw) { el.innerHTML = '<div class="msg">No active week open.</div>'; return; }
+  var html = '<div class="card"><div class="card-title">' + aw.label + ' <span class="week-badge">Live</span></div>';
+  if (!board.length) { html += '<div class="section-sub">No scores yet.</div>'; }
+  else {
+    board.forEach(function(s,i) {
+      var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      var pc = s.vsQuota>0?'pos':s.vsQuota<0?'neg':'zero';
+      html += '<div class="lb-row"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div><div class="lb-name">'+s.playerName+'</div><div class="lb-sub">'+s.total+' pts · Quota: '+s.quota+'</div></div><div class="lb-pts '+pc+'">'+(s.vsQuota>=0?'+':'')+s.vsQuota+'</div></div>';
+    });
+    var scored = board.map(function(s){ return s.playerName; });
+    var pending = aw.players.filter(function(p){ return scored.indexOf(p.name)<0; });
+    if (pending.length) {
+      html += '<div class="divider"></div><div class="section-sub">Still out:</div>';
+      pending.forEach(function(p){ html += '<div class="lb-row"><div class="lb-rank">—</div><div><div class="lb-name">'+p.name+'</div><div class="lb-sub">Quota: '+p.quota+'</div></div><div class="lb-pts zero">—</div></div>'; });
+    }
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function renderSeason(board, pastWeeks) {
+  var el = document.getElementById('season-content');
+  var html = '<div class="card"><div class="card-title">Season Standings</div>';
+  if (!board || !board.length) { html += '<div class="section-sub">No data yet.</div>'; }
+  else {
+    board.forEach(function(p,i) {
+      var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      var pc = p.seasonPoints>0?'pos':p.seasonPoints<0?'neg':'zero';
+      html += '<div class="lb-row"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div><div class="lb-name">'+p.name+'</div><div class="lb-sub">'+p.weeksPlayed+' week'+(p.weeksPlayed!==1?'s':'')+' played</div></div><div class="lb-pts '+pc+'">'+(p.seasonPoints>=0?'+':'')+p.seasonPoints+'</div></div>';
+    });
+  }
+  html += '</div>';
+  if (pastWeeks && pastWeeks.length) {
+    html += '<div class="card"><div class="card-title">Past Weeks</div>';
+    pastWeeks.forEach(function(w) {
+      html += '<div style="margin-bottom:14px"><div style="font-size:.8rem;color:var(--gold);font-weight:600;margin-bottom:6px">'+w.label+'</div>';
+      w.scores.forEach(function(s,i){ html += '<div style="display:flex;justify-content:space-between;font-size:.82rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted)">'+(i+1)+'. '+s.playerName+'</span><span style="color:'+(s.vsQuota>=0?'var(--gold2)':'var(--red)')+';font-family:\'Bebas Neue\',sans-serif;font-size:.95rem">'+(s.vsQuota>=0?'+':'')+s.vsQuota+'</span></div>'; });
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+async function doAdminLogin() {
+  var pw = document.getElementById('admin-pw').value;
+  document.getElementById('admin-err').textContent = 'Logging in...';
+  try {
+    var test = await api('openWeek', { password: pw, label: '__test__', players: [] });
+    if (test.error && test.error === 'Invalid password') { document.getElementById('admin-err').textContent = 'Incorrect password.'; return; }
+  } catch(e) {}
+  adminPw = pw;
+  document.getElementById('admin-err').textContent = '';
+  document.getElementById('admin-login-wrap').style.display = 'none';
+  document.getElementById('admin-panel').style.display = 'block';
+  await renderAdminPanel();
+}
+
+async function renderAdminPanel() {
+  var players = await apiGet('getPlayers');
+  var aw = await apiGet('getActiveWeek');
+  var html = '<div class="card"><div class="card-title">Active Week</div>';
+  if (aw) {
+    html += '<div style="margin-bottom:12px"><strong style="color:var(--gold)">'+aw.label+'</strong> <span class="week-badge">Open</span></div><div class="section-sub">Players & Quotas</div>';
+    aw.players.forEach(function(p){ html += '<div class="player-row"><span class="pname">'+p.name+'</span><input type="number" class="quota-input" value="'+p.quota+'" onchange="updateWeekQuota(\''+aw.weekID+'\',\''+p.name+'\',this.value)"><span style="font-size:.72rem;color:var(--muted)">pts</span></div>'; });
+    html += '<button class="btn btn-danger btn-sm" style="margin-top:12px" onclick="closeWeek()">Close This Week</button>';
+  } else { html += '<div class="section-sub">No active week.</div>'; }
+  html += '</div>';
+  html += '<div class="card"><div class="card-title">Open New Week</div><label class="field-label">Week Label</label><input type="text" id="new-week-label" placeholder="e.g. Mar 19 — Wednesday Night" class="gap"><div class="section-sub" style="margin-top:12px">Select Players & Quotas</div><div id="new-week-players">';
+  players.forEach(function(p){ var pid=p.name.replace(/ /g,'_'); html+='<div class="player-row"><input type="checkbox" id="nwp-'+pid+'" style="width:auto;margin-right:8px"><span class="pname">'+p.name+'</span><input type="number" class="quota-input" value="'+p.quota+'" id="nwq-'+pid+'"><span style="font-size:.72rem;color:var(--muted)">pts</span></div>'; });
+  html += '</div><button class="btn btn-gold" style="margin-top:14px" onclick="openNewWeek()">Open Week</button></div>';
+  html += '<div class="card"><div class="card-title">Manage Players</div><div id="player-list">';
+  players.forEach(function(p){ html+='<div class="player-row"><span class="pname">'+p.name+'</span><span style="font-size:.75rem;color:var(--muted);margin-right:4px">Q:</span><input type="number" class="quota-input" value="'+p.quota+'" onchange="updatePlayerQuota(\''+p.name+'\',this.value)"><button class="remove-btn" onclick="removePlayer(\''+p.name+'\')">✕</button></div>'; });
+  html += '</div><div class="add-row"><input type="text" id="new-player-name" placeholder="Player name"><button class="btn btn-primary btn-sm" onclick="addPlayer()">Add</button></div></div>';
+  html += '<div class="card"><div class="card-title" style="color:var(--red)">Danger Zone</div><button class="btn btn-danger" style="margin-bottom:8px" onclick="resetSeason()">Reset Season Points</button><button class="btn btn-ghost" onclick="recalculateMoney()">🔄 Recalculate Money Leaders</button></div>';
+  // Scramble admin section
+  var activeScramble = await apiGet('getActiveScramble');
+  html += '<div class="card"><div class="card-title">⚡ Scramble Week</div>';
+  if (activeScramble) {
+    html += '<div style="margin-bottom:12px"><strong style="color:var(--gold)">'+activeScramble.week.label+'</strong> <span class="week-badge">Open</span></div>';
+    html += '<div class="section-sub">Teams</div>';
+    for (var t = 1; t <= activeScramble.week.team_count; t++) {
+      var tPlayers = activeScramble.teams.filter(function(p){ return p.team_number === t; });
+      html += '<div style="margin-bottom:8px"><div style="font-size:.75rem;color:var(--gold);margin-bottom:4px">Team '+t+'</div>';
+      tPlayers.forEach(function(p){ html += '<div class="player-row"><span style="background:var(--card3);border-radius:4px;padding:2px 7px;font-size:.75rem;margin-right:6px">'+p.rating+'</span><span class="pname">'+p.player_name+'</span></div>'; });
+      html += '</div>';
+    }
+    html += '<button class="btn btn-danger btn-sm" style="margin-top:8px" onclick="closeScramble()">Close Scramble Week</button>';
+  } else {
+    html += '<div class="section-sub">No active scramble.</div>';
+    html += '<label class="field-label">Week Label</label><input type="text" id="scramble-label" placeholder="e.g. Mar 19 — Scramble" class="gap">';
+    html += '<label class="field-label">Number of Teams</label><select id="scramble-team-count"><option value="3">3 Teams</option><option value="4" selected>4 Teams</option><option value="5">5 Teams</option></select>';
+    html += '<div class="section-sub" style="margin-top:12px">Select Players</div><div id="scramble-players">';
+    players.forEach(function(p){ var pid=p.name.replace(/ /g,'_'); html+='<div class="player-row"><input type="checkbox" id="sp-'+pid+'" style="width:auto;margin-right:8px"><span class="pname">'+p.name+'</span><span style="font-size:.72rem;color:var(--muted)">('+p.seasonPoints+' pts)</span></div>'; });
+    html += '</div><button class="btn btn-gold" style="margin-top:14px" onclick="openScramble()">Open Scramble Week</button>';
+  }
+  html += '</div>';
+  html += '<div class="card" id="retro-card"><div class="card-title">📋 Set Past Week Results</div><div class="section-sub">Enter results for any closed week</div><div id="retro-weeks-loading" class="section-sub">Loading weeks...</div><div id="retro-form" style="display:none"><label class="field-label">Week</label><select id="retro-week-select"></select><label class="field-label">Winner Name</label><input type="text" id="retro-winner" placeholder="Player name"><label class="field-label">Closest to Pin #1</label><input type="text" id="retro-pin1" placeholder="Player name"><label class="field-label">Closest to Pin #2</label><input type="text" id="retro-pin2" placeholder="Player name"><button class="btn btn-gold" style="margin-top:12px" onclick="saveRetroResult()">Save Result</button><div id="retro-msg" class="err-msg" style="color:var(--green2)"></div></div></div>';
+  html += '<button class="btn btn-ghost" style="margin-top:4px" onclick="exitAdmin()">← Exit Admin</button>';
+  document.getElementById('admin-panel').innerHTML = html;
+  loadRetroWeeks();
+}
+
+async function loadRetroWeeks() {
+  try {
+    var weeks = await apiGet('getClosedWeeks');
+    var sel = document.getElementById('retro-week-select');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— Select week —</option>';
+    if (weeks && weeks.length) {
+      weeks.forEach(function(w) {
+        var o = document.createElement('option');
+        o.value = w.week_id;
+        o.textContent = w.label + ' (' + w.date + ')';
+        sel.appendChild(o);
+      });
+      document.getElementById('retro-weeks-loading').style.display = 'none';
+      document.getElementById('retro-form').style.display = 'block';
+    } else {
+      document.getElementById('retro-weeks-loading').textContent = 'No closed weeks yet.';
+    }
+  } catch(e) {}
+}
+
+async function saveRetroResult() {
+  var weekID = document.getElementById('retro-week-select').value;
+  var winner = document.getElementById('retro-winner').value.trim();
+  var pin1 = document.getElementById('retro-pin1').value.trim();
+  var pin2 = document.getElementById('retro-pin2').value.trim();
+  if (!weekID) { document.getElementById('retro-msg').textContent = 'Select a week.'; return; }
+  document.getElementById('retro-msg').textContent = 'Saving...';
+  var r = await api('setWeekResult', { password: adminPw, weekID: Number(weekID), winnerName: winner, pin1: pin1, pin2: pin2 });
+  if (r.error) { document.getElementById('retro-msg').textContent = 'Error: ' + r.error; return; }
+  document.getElementById('retro-msg').textContent = '✅ Saved!';
+  setTimeout(function(){ document.getElementById('retro-msg').textContent = ''; }, 3000);
+}
+
+async function updateWeekQuota(weekID,playerName,quota){ await api('updateQuota',{password:adminPw,weekID:weekID,playerName:playerName,quota:Number(quota)}); }
+async function updatePlayerQuota(name,quota){ await api('savePlayers',{password:adminPw,players:[{name:name,quota:Number(quota),active:true,seasonPoints:0}]}); }
+async function closeWeek(){ 
+  if(!confirm('Close this week?')) return;
+  // Prompt for closest to pin winners
+  var pin1 = prompt('Closest to Pin #1 — Enter player name (or leave blank):');
+  var pin2 = prompt('Closest to Pin #2 — Enter player name (or leave blank):');
+  var result = await api('closeWeek', { password: adminPw, pin1: pin1 || '', pin2: pin2 || '' });
+  if (result.error) { alert('Error: ' + result.error); return; }
+  var msg = 'Week closed!';
+  if (result.winner) msg += '\n🏆 Winner: ' + result.winner;
+  if (result.pot) msg += '\n💰 Pot: $' + result.pot;
+  alert(msg);
+  await renderAdminPanel(); 
+  loadScoreView(); 
+}
+
+// ── WINNERS TAB ──────────────────────────────────────────
+async function loadWinners() {
+  document.getElementById('winners-content').innerHTML = '<div class="spinner">Loading...</div>';
+  try {
+    var data = await apiGet('getWinners');
+    renderWinners(data.results, data.money);
+  } catch(e) {
+    document.getElementById('winners-content').innerHTML = '<div class="msg">Error loading winners.</div>';
+  }
+}
+
+function renderWinners(results, money) {
+  var el = document.getElementById('winners-content');
+  var html = '';
+
+  // Money Leaders
+  html += '<div class="card"><div class="card-title">💰 Money Leaders</div>';
+  if (!money || !money.length) {
+    html += '<div class="section-sub">No earnings yet.</div>';
+  } else {
+    money.forEach(function(p, i) {
+      var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      html += '<div class="lb-row">';
+      html += '<div class="lb-rank '+rc+'">'+(i+1)+'</div>';
+      html += '<div><div class="lb-name">'+p.player_name+'</div>';
+      html += '<div class="lb-sub">'+p.weeks_won+' win'+(p.weeks_won!==1?'s':'')+' · '+p.pin_wins+' pin'+(p.pin_wins!==1?'s':'')+'</div></div>';
+      html += '<div class="lb-pts pos">$'+Number(p.total_earned).toFixed(0)+'</div>';
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+
+  // Weekly Winners
+  html += '<div class="card"><div class="card-title">🏆 Weekly Winners</div>';
+  if (!results || !results.length) {
+    html += '<div class="section-sub">No completed weeks yet.</div>';
+  } else {
+    results.forEach(function(r) {
+      html += '<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.06)">';
+      html += '<div style="font-size:.8rem;color:var(--gold);font-weight:600;margin-bottom:8px">'+r.label+'</div>';
+      // Winner
+      if (r.winner_name) {
+        var isTie = r.winner_name && (r.winner_name.indexOf(' & ') > -1 || / and /i.test(r.winner_name));
+        html += '<div class="lb-row" style="padding:8px 0">';
+        html += '<div style="font-size:1.4rem;width:30px;text-align:center">'+(isTie?'🤝':'🏆')+'</div>';
+        html += '<div><div class="lb-name">'+r.winner_name+'</div>';
+        html += '<div class="lb-sub">'+(r.winner_vs_quota !== null ? (r.winner_vs_quota>=0?'+':'')+r.winner_vs_quota+' vs quota · ' : '')+r.player_count+' players · $'+Number(r.total_pot).toFixed(0)+' pot'+(isTie?' · Split':'')+'</div></div>';
+        html += '<div class="lb-pts pos">$'+Number(r.winner_payout).toFixed(0)+(isTie?' ea':'')+'</div>';
+        html += '</div>';
+      }
+      // Pin winners
+      if (r.pin1_name) {
+        html += '<div class="lb-row" style="padding:6px 0">';
+        html += '<div style="font-size:1.2rem;width:30px;text-align:center">📍</div>';
+        html += '<div><div class="lb-name">'+r.pin1_name+'</div><div class="lb-sub">Closest to Pin #1</div></div>';
+        html += '<div class="lb-pts pos">$'+Number(r.pin1_payout).toFixed(0)+'</div>';
+        html += '</div>';
+      }
+      if (r.pin2_name) {
+        html += '<div class="lb-row" style="padding:6px 0">';
+        html += '<div style="font-size:1.2rem;width:30px;text-align:center">📍</div>';
+        html += '<div><div class="lb-name">'+r.pin2_name+'</div><div class="lb-sub">Closest to Pin #2</div></div>';
+        html += '<div class="lb-pts pos">$'+Number(r.pin2_payout).toFixed(0)+'</div>';
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+// ── END WINNERS TAB ──────────────────────────────────────
+
+// ── STANDINGS TAB (Season + Winners combined) ─────────────
+async function loadStandings() {
+  document.getElementById('standings-content').innerHTML = '<div class="spinner">Loading...</div>';
+  try {
+    var lb = await apiGet('getLeaderboard');
+    var wr = await apiGet('getWinners');
+    var html = '';
+
+    // Season standings
+    html += '<div class="card"><div class="card-title">Season Standings</div>';
+    if (!lb.seasonBoard || !lb.seasonBoard.length) {
+      html += '<div class="section-sub">No data yet.</div>';
+    } else {
+      lb.seasonBoard.forEach(function(p, i) {
+        var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+        var pc = p.seasonPoints>0?'pos':p.seasonPoints<0?'neg':'zero';
+        html += '<div class="lb-row"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div><div class="lb-name">'+p.name+'</div><div class="lb-sub">'+p.weeksPlayed+' week'+(p.weeksPlayed!==1?'s':'')+' played</div></div><div class="lb-pts '+pc+'">'+(p.seasonPoints>=0?'+':'')+p.seasonPoints+'</div></div>';
+      });
+    }
+    html += '</div>';
+
+    // Past weeks
+    if (lb.pastWeeks && lb.pastWeeks.length) {
+      html += '<div class="card"><div class="card-title">Past Weeks</div>';
+      lb.pastWeeks.forEach(function(w) {
+        html += '<div style="margin-bottom:14px"><div style="font-size:.8rem;color:var(--gold);font-weight:600;margin-bottom:6px">'+w.label+'</div>';
+        w.scores.forEach(function(s,i){ html += '<div style="display:flex;justify-content:space-between;font-size:.82rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted)">'+(i+1)+'. '+s.playerName+'</span><span style="color:'+(s.vsQuota>=0?'var(--gold2)':'var(--red)')+';font-family:\'Bebas Neue\',sans-serif;font-size:.95rem">'+(s.vsQuota>=0?'+':'')+s.vsQuota+'</span></div>'; });
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    // Money leaders
+    html += '<div class="card"><div class="card-title">💰 Money Leaders</div>';
+    if (!wr.money || !wr.money.length) {
+      html += '<div class="section-sub">No earnings yet.</div>';
+    } else {
+      wr.money.forEach(function(p, i) {
+        var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+        html += '<div class="lb-row"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div><div class="lb-name">'+p.player_name+'</div><div class="lb-sub">'+p.weeks_won+' win'+(p.weeks_won!==1?'s':'')+' · '+p.pin_wins+' pin'+(p.pin_wins!==1?'s':'')+'</div></div><div class="lb-pts pos">$'+Number(p.total_earned).toFixed(0)+'</div></div>';
+      });
+    }
+    html += '</div>';
+
+    // Weekly winners
+    html += '<div class="card"><div class="card-title">🏆 Weekly Winners</div>';
+    if (!wr.results || !wr.results.length) {
+      html += '<div class="section-sub">No completed weeks yet.</div>';
+    } else {
+      wr.results.forEach(function(r) {
+        var isTie = r.winner_name && (r.winner_name.indexOf(' & ') > -1 || / and /i.test(r.winner_name));
+        html += '<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.06)">';
+        html += '<div style="font-size:.8rem;color:var(--gold);font-weight:600;margin-bottom:8px">'+r.label+'</div>';
+        if (r.winner_name) {
+          html += '<div class="lb-row" style="padding:8px 0">';
+          html += '<div style="font-size:1.4rem;width:30px;text-align:center">'+(isTie?'🤝':'🏆')+'</div>';
+          html += '<div><div class="lb-name">'+r.winner_name+'</div>';
+          html += '<div class="lb-sub">'+(r.winner_vs_quota !== null ? (r.winner_vs_quota>=0?'+':'')+r.winner_vs_quota+' vs quota · ' : '')+r.player_count+' players · $'+Number(r.total_pot).toFixed(0)+' pot'+(isTie?' · Split':'')+'</div></div>';
+          html += '<div class="lb-pts pos">$'+Number(r.winner_payout).toFixed(0)+(isTie?' ea':'')+'</div></div>';
+        }
+        if (r.pin1_name) { html += '<div class="lb-row" style="padding:6px 0"><div style="font-size:1.2rem;width:30px;text-align:center">📍</div><div><div class="lb-name">'+r.pin1_name+'</div><div class="lb-sub">Closest to Pin #1</div></div><div class="lb-pts pos">$'+Number(r.pin1_payout).toFixed(0)+'</div></div>'; }
+        if (r.pin2_name) { html += '<div class="lb-row" style="padding:6px 0"><div style="font-size:1.2rem;width:30px;text-align:center">📍</div><div><div class="lb-name">'+r.pin2_name+'</div><div class="lb-sub">Closest to Pin #2</div></div><div class="lb-pts pos">$'+Number(r.pin2_payout).toFixed(0)+'</div></div>'; }
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+
+    document.getElementById('standings-content').innerHTML = html;
+  } catch(e) {
+    document.getElementById('standings-content').innerHTML = '<div class="msg">Error loading standings.</div>';
+  }
+}
+// ── END STANDINGS TAB ─────────────────────────────────────
+var scrambleData = null;
+var scrambleHoleScores = {}; // teamNumber -> [9 holes]
+
+async function loadScramble() {
+  document.getElementById('scramble-content').innerHTML = '<div class="spinner">Loading...</div>';
+  try {
+    var data = await apiGet('getActiveScramble');
+    scrambleData = data;
+    renderScramble(data);
+  } catch(e) {
+    document.getElementById('scramble-content').innerHTML = '<div class="msg">Error loading scramble.</div>';
+  }
+}
+
+function renderScramble(data) {
+  var el = document.getElementById('scramble-content');
+  if (!data) {
+    el.innerHTML = '<div class="msg">⚡ No active scramble.<br><span style="font-size:.8rem">Ask admin to open a scramble week.</span></div>';
+    return;
+  }
+  var week = data.week;
+  var teams = data.teams;
+  var scores = data.scores || [];
+  var teamCount = week.team_count;
+  var html = '';
+
+  // Week header
+  html += '<div class="card"><div class="card-title">⚡ ' + week.label + '</div>';
+  html += '<div class="section-sub">Scramble — '+teamCount+' Teams · Lowest score wins</div></div>';
+
+  // Teams
+  for (var t = 1; t <= teamCount; t++) {
+    var tPlayers = teams.filter(function(p){ return p.team_number === t; });
+    var tScore = scores.find(function(s){ return s.team_number === t; });
+    html += '<div class="card">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">';
+    html += '<div class="card-title" style="margin-bottom:0">Team ' + t + '</div>';
+    if (tScore) {
+      html += '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:1.6rem;color:var(--gold2)">' + tScore.total + '</div>';
+    } else {
+      html += '<div style="font-size:.75rem;color:var(--muted)">No score yet</div>';
+    }
+    html += '</div>';
+    tPlayers.forEach(function(p) {
+      var ratingColor = p.rating==='A'?'var(--gold)':p.rating==='B'?'var(--green2)':p.rating==='C'?'#6a9fd8':'var(--muted)';
+      html += '<div class="player-row"><span style="background:'+ratingColor+';color:#000;font-family:\'Bebas Neue\',sans-serif;font-size:.8rem;padding:2px 7px;border-radius:4px;margin-right:6px">'+p.rating+'</span><span class="pname">'+p.player_name+'</span></div>';
+    });
+    // Score entry
+    html += '<div style="margin-top:12px">';
+    html += '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase">Enter Team Score</div>';
+    html += '<div class="hole-grid" id="scramble-grid-'+t+'"></div>';
+    html += '<button class="btn btn-primary" style="margin-top:10px" onclick="submitScrambleScore('+t+')">Save Team '+t+' Score</button>';
+    html += '</div></div>';
+  }
+
+  // Live leaderboard
+  if (scores.length) {
+    var sorted = [...scores].sort(function(a,b){ return a.total - b.total; });
+    html += '<div class="card"><div class="card-title">Live Leaderboard</div>';
+    sorted.forEach(function(s, i) {
+      var rc = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      html += '<div class="lb-row"><div class="lb-rank '+rc+'">'+(i+1)+'</div><div class="lb-name">Team '+s.team_number+'</div><div class="lb-pts pos">'+s.total+'</div></div>';
+    });
+    html += '</div>';
+  }
+
+  el.innerHTML = html;
+
+  // Build hole grids for each team
+  for (var t2 = 1; t2 <= teamCount; t2++) {
+    buildScrambleGrid(t2, scores);
+  }
+}
+
+function buildScrambleGrid(teamNum, scores) {
+  var grid = document.getElementById('scramble-grid-' + teamNum);
+  if (!grid) return;
+  var existing = scores.find(function(s){ return s.team_number === teamNum; });
+  var existingHoles = existing && existing.holes ? existing.holes : [0,0,0,0,0,0,0,0,0];
+  if (!scrambleHoleScores[teamNum]) scrambleHoleScores[teamNum] = existingHoles.map(Number);
+  grid.innerHTML = '';
+  for (var i = 0; i < 9; i++) {
+    (function(holeIdx) {
+      var cell = document.createElement('div');
+      cell.className = 'hole-cell' + (scrambleHoleScores[teamNum][holeIdx] > 0 ? ' has-score' : '');
+      cell.id = 'sh-' + teamNum + '-' + holeIdx;
+      var lbl = document.createElement('label'); lbl.textContent = 'Hole ' + (holeIdx+1); cell.appendChild(lbl);
+      var inp = document.createElement('input');
+      inp.type = 'number'; inp.min = '1'; inp.max = '15';
+      inp.value = scrambleHoleScores[teamNum][holeIdx] || '';
+      inp.placeholder = '-';
+      inp.style.cssText = 'width:100%;padding:8px 4px;font-size:.9rem;border-radius:8px;text-align:center;background:var(--card2);border:1px solid rgba(255,255,255,.08);color:var(--text);';
+      inp.onchange = function() {
+        scrambleHoleScores[teamNum][holeIdx] = Number(inp.value) || 0;
+        cell.classList.toggle('has-score', scrambleHoleScores[teamNum][holeIdx] > 0);
+      };
+      cell.appendChild(inp); grid.appendChild(cell);
+    })(i);
+  }
+}
+
+async function submitScrambleScore(teamNum) {
+  if (!scrambleData) return;
+  var holes = scrambleHoleScores[teamNum] || [0,0,0,0,0,0,0,0,0];
+  var result = await api('submitScrambleScore', { weekID: scrambleData.week.week_id, teamNumber: teamNum, holes: holes });
+  if (result.error) { alert('Error: ' + result.error); return; }
+  alert('Team ' + teamNum + ' score saved! Total: ' + result.total);
+  loadScramble();
+}
+// ── END SCRAMBLE TAB ──────────────────────────────────────
+
+async function openNewWeek(){
+  var label=document.getElementById('new-week-label').value.trim();
+  if(!label){alert('Enter a week label.');return;}
+  var pqs=[];
+  document.querySelectorAll('#new-week-players .player-row').forEach(function(row){
+    var cb=row.querySelector('input[type=checkbox]');
+    if(cb&&cb.checked){
+      var name=cb.id.replace('nwp-','').replace(/_/g,' ');
+      var q=document.getElementById('nwq-'+cb.id.replace('nwp-',''));
+      pqs.push({name:name,quota:Number(q?q.value:18)});
+    }
+  });
+  if(!pqs.length){alert('Select at least one player.');return;}
+  var r=await api('openWeek',{password:adminPw,label:label,players:pqs});
+  if(r.error){alert('Error: '+r.error);return;}
+  alert('Week opened!'); await renderAdminPanel(); loadScoreView();
+}
+
+async function addPlayer(){ var name=document.getElementById('new-player-name').value.trim(); if(!name)return; await api('addPlayer',{password:adminPw,name:name,quota:18}); document.getElementById('new-player-name').value=''; await renderAdminPanel(); }
+async function removePlayer(name){ if(!confirm('Remove '+name+'?'))return; await api('removePlayer',{password:adminPw,name:name}); await renderAdminPanel(); }
+async function resetSeason(){ if(!confirm('Reset ALL season points? Cannot be undone.'))return; await api('resetSeason',{password:adminPw}); alert('Season reset!'); await renderAdminPanel(); }
+async function recalculateMoney(){ var r = await api('recalculateMoney',{password:adminPw}); if(r.error){alert('Error: '+r.error);return;} alert('✅ Money leaders recalculated!'); }
+
+async function openScramble() {
+  var label = document.getElementById('scramble-label').value.trim();
+  if (!label) { alert('Enter a scramble week label.'); return; }
+  var teamCount = Number(document.getElementById('scramble-team-count').value);
+  var selectedPlayers = [];
+  document.querySelectorAll('#scramble-players .player-row').forEach(function(row) {
+    var cb = row.querySelector('input[type=checkbox]');
+    if (cb && cb.checked) {
+      var name = cb.id.replace('sp-','').replace(/_/g,' ');
+      selectedPlayers.push(name);
+    }
+  });
+  if (selectedPlayers.length < teamCount) { alert('Select at least ' + teamCount + ' players.'); return; }
+  // Get full player data with season points
+  var allPlayers = await apiGet('getPlayers');
+  var players = selectedPlayers.map(function(name) {
+    var p = allPlayers.find(function(x){ return x.name === name; });
+    return { name: name, seasonPoints: p ? p.seasonPoints : 0 };
+  });
+  var r = await api('openScramble', { password: adminPw, label: label, teamCount: teamCount, players: players });
+  if (r.error) { alert('Error: ' + r.error); return; }
+  alert('Scramble week opened!');
+  await renderAdminPanel();
+  checkScrambleTab();
+}
+
+async function closeScramble() {
+  if (!confirm('Close this scramble week?')) return;
+  var pin1 = prompt('Closest to Pin #1 — Enter player name (or leave blank):');
+  var pin2 = prompt('Closest to Pin #2 — Enter player name (or leave blank):');
+  var r = await api('closeScramble', { password: adminPw, pin1: pin1 || '', pin2: pin2 || '' });
+  if (r.error) { alert('Error: ' + r.error); return; }
+  var msg = 'Scramble closed!';
+  if (r.winningTeam) msg += '\n🏆 Winning Team: ' + r.winningTeam;
+  if (r.pot) msg += '\n💰 Pot: $' + r.pot;
+  alert(msg);
+  await renderAdminPanel();
+  checkScrambleTab();
+  loadScramble();
+}
+
+function exitAdmin(){
+  document.getElementById('admin-login-wrap').style.display='block';
+  document.getElementById('admin-panel').style.display='none';
+  document.getElementById('admin-pw').value='';
+  switchTab('score');
+}
+
+// ── LIVE TAB ──────────────────────────────────────────────
+var callFrame = null;
+var livePlayerName = '';
+var DAILY_ROOM_URL = 'https://dogfight.daily.co/dogfight';
+
+async function initLiveTab() {
+  var sel = document.getElementById('live-player-select');
+  while (sel.options.length > 1) sel.remove(1);
+  var players = [];
+  try {
+    var aw = activeWeek || await apiGet('getActiveWeek');
+    if (aw && aw.players) players = aw.players;
+    else { var all = await apiGet('getPlayers'); players = all || []; }
+  } catch(e) {}
+  players.forEach(function(p) {
+    var o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.appendChild(o);
+  });
+  if (livePlayerName) sel.value = livePlayerName;
+}
+
+function livePlayerSelected() {
+  livePlayerName = document.getElementById('live-player-select').value;
+}
+
+async function joinLive() {
+  if (!livePlayerName) { setLiveMsg('Select your name first!'); return; }
+  setLiveMsg('Connecting...');
+
+  var myScore = await getPlayerLiveScore(livePlayerName);
+  var userName = livePlayerName + (myScore !== null ? ' (' + (myScore >= 0 ? '+' : '') + myScore + ')' : '');
+
+  // Build the Daily iframe URL with username pre-filled
+  var iframeUrl = DAILY_ROOM_URL + '?userName=' + encodeURIComponent(userName);
+
+  var iframe = document.getElementById('daily-iframe');
+  iframe.src = iframeUrl;
+
+  document.getElementById('live-join-wrap').style.display = 'none';
+  document.getElementById('live-who-wrap').style.display = 'none';
+  document.getElementById('live-iframe-wrap').style.display = 'block';
+  setLiveStatus(true);
+  setLiveMsg('');
+}
+
+async function getPlayerLiveScore(name) {
+  try {
+    var aw = activeWeek || await apiGet('getActiveWeek');
+    if (!aw) return null;
+    var sc = await apiGet('getScore', '&weekID=' + aw.weekID + '&playerName=' + encodeURIComponent(name));
+    if (sc && sc.holes) {
+      var total = sc.holes.reduce(function(s,v){ return s+Number(v); }, 0);
+      var player = aw.players.find(function(p){ return p.name === name; });
+      return total - (player ? Number(player.quota) : 0);
+    }
+  } catch(e) {}
+  return null;
+}
+
+function leaveLive() {
+  var iframe = document.getElementById('daily-iframe');
+  iframe.src = '';
+  document.getElementById('live-join-wrap').style.display = 'block';
+  document.getElementById('live-who-wrap').style.display = 'block';
+  document.getElementById('live-iframe-wrap').style.display = 'none';
+  setLiveStatus(false);
+  setLiveMsg('');
+}
+
+function setLiveStatus(active) {
+  document.getElementById('live-indicator').classList.toggle('active', active);
+  document.getElementById('live-status-text').textContent = active ? 'Connected' : 'Not connected';
+}
+function setLiveMsg(msg) { document.getElementById('live-msg').textContent = msg; }
+// ── END LIVE TAB ──────────────────────────────────────────
+
+loadScoreView();
+checkScrambleTab();
+</script>
+</body>
+</html>
